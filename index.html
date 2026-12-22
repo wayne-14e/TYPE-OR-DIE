@@ -5,51 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>TYPE OR DIE - an ASCII keyboard massacre</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/vt323@5/400.css">
-<style>
-:root{--bg:#000;--fg:#f0f0f0;--dim:#565656;--line:#262626;--red:#ff3b3b;--blue:#3d9bff;--ice:#a9dcff;}
-*{margin:0;padding:0;box-sizing:border-box;}
-html,body{height:100%;}
-body{background:var(--bg);color:var(--fg);font-family:'VT323',monospace;display:flex;flex-direction:column;overflow:hidden;touch-action:manipulation;}
-::selection{background:var(--blue);color:#000;}
-::-webkit-scrollbar{width:10px;height:10px;}
-::-webkit-scrollbar-track{background:#000;border-left:1px solid var(--line);}
-::-webkit-scrollbar-thumb{background:#333;border:2px solid #000;}
-::-webkit-scrollbar-thumb:hover{background:var(--blue);}
-*{scrollbar-width:thin;scrollbar-color:#333 #000;}
-header{height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid var(--line);}
-.brand{font-size:20px;letter-spacing:1px;color:var(--fg);white-space:nowrap;}
-.brand b{color:var(--red);font-weight:normal;}
-.brand .tag{color:var(--dim);font-size:14px;margin-left:10px;}
-.hbtns{display:flex;gap:8px;}
-button{font-family:'VT323',monospace;font-size:16px;letter-spacing:1px;background:#000;color:var(--fg);border:1px solid #3a3a3a;padding:3px 10px;cursor:pointer;border-radius:0;user-select:none;touch-action:manipulation;}
-button:hover{background:var(--fg);color:#000;}
-button:active{transform:translate(1px,1px);}
-button:focus-visible{outline:2px solid var(--blue);outline-offset:1px;}
-button.off{color:var(--red);border-color:#5a2020;}
-button.off:hover{background:var(--red);color:#000;}
-main{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px;}
-#stage{width:100%;height:100%;display:flex;align-items:center;justify-content:center;}
-canvas{image-rendering:pixelated;image-rendering:crisp-edges;border:1px solid var(--line);background:#000;touch-action:none;}
-footer{flex:0 0 24px;display:flex;align-items:center;justify-content:center;border-top:1px solid var(--line);color:var(--dim);font-size:14px;letter-spacing:1px;padding:0 8px;text-align:center;overflow:hidden;white-space:nowrap;}
-footer .b{color:var(--blue);}footer .i{color:var(--ice);}footer .r{color:var(--red);}
-#touchbar{display:none;flex:0 0 96px;border-top:1px solid var(--line);align-items:center;justify-content:space-between;padding:8px 10px;gap:8px;}
-body.touch #touchbar{display:flex;}
-body.touch footer{display:none;}
-.tcl{display:flex;gap:8px;}
-.tbtn{font-size:20px;min-width:56px;height:64px;border:1px solid #3a3a3a;display:flex;align-items:center;justify-content:center;background:#000;color:var(--fg);user-select:none;touch-action:none;}
-.tbtn:active,.tbtn.held{background:var(--fg);color:#000;}
-.tbtn.act{border-color:#1e4f86;color:var(--blue);}
-.tbtn.act:active,.tbtn.act.held{background:var(--blue);color:#000;}
-#kbd{position:fixed;left:-2000px;top:0;opacity:0;font-size:16px;}
-@media (max-width:700px){.brand .tag{display:none;}footer{font-size:11px;}}
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header>
   <div class="brand">TYPE_OR_<b>DIE</b><span class="tag">v1.0 // 100% ASCII // 0% MERCY</span></div>
   <div class="hbtns">
     <button id="sndBtn" type="button">[M] SOUND:ON</button>
-    <button id="fsBtn" type="button">[+] FULLSCREEN</button>
+    <button id="fsBtn" type="button">[V] FULLSCREEN</button>
   </div>
 </header>
 <main><div id="stage"><canvas id="game" width="800" height="494" role="img" aria-label="TYPE OR DIE ascii arena"></canvas></div></main>
@@ -72,7 +35,7 @@ body.touch footer{display:none;}
 /* TYPE OR DIE - an ascii keyboard massacre for 1-2 players.
    everything drawn is a plain ASCII character. no images. */
 const W=800,H=494,CW=8,CH=13,FLOOR=H-4*CH,GRAV=1500,STEP=1/60;
-const MAXLEN=12,MAXHEARTS=5;
+const MAXLEN=26,MAXHEARTS=5;
 const PAL={bg:'#000000',white:'#f0f0f0',dim1:'#9a9a9a',dim2:'#565656',dim3:'#2d2d2d',faint:'#181818',red:'#ff3b3b',redDim:'#8a2222',redHot:'#ff6a4d',p1:'#3d9bff',p1dim:'#1e4f86',p2:'#a9dcff',p2dim:'#4d7d9e'};
 const PLATS=[{x:112,y:FLOOR-117,w:128},{x:560,y:FLOOR-117,w:128},{x:336,y:FLOOR-195,w:128}];
 const cv=document.getElementById('game');
@@ -167,7 +130,7 @@ const EPITAPHS=['skill issue detected.','the alphabet won this round.','typed to
 const FUSE_YELLS=['FUSION!!','OH LAWD IT COMES','THEY COMBINED. WHY.','MEGA MERGE'];
 const OW_WORDS=['OW.','RUDE.','MY <3','OUCH.exe','-1 <3'];
 let uid=1;
-const G={state:'title',mode:1,diff:'brutal',time:0,wave:1,phase:'prep',prepT:4,spawnQ:[],spawnT:0,score:0,best:{score:0,wave:0},combo:0,comboT:0,mergeT:10,shake:0,flash:0,hitstop:0,timeScale:1,overT:0,help:false,stats:null,epitaph:'',newBest:false,demoT:2,demoMergeT:12,meteorT:8};
+const G={state:'title',mode:1,diff:'brutal',speed:'default',time:0,wave:1,phase:'prep',prepT:4,spawnQ:[],spawnT:0,score:0,best:{score:0,wave:0},combo:0,comboT:0,mergeT:10,shake:0,flash:0,hitstop:0,timeScale:1,overT:0,help:false,stats:null,epitaph:'',newBest:false,demoT:2,demoMergeT:12,meteorT:8,menuSel:0};
 let players=[],enemies=[],parts=[],pops=[],shots=[],shocks=[],crates=[],graves=[],decals=[],regions=[],stars=[];
 let keys={},mouse={x:-999,y:-999},banner=null,terrainCv=null,viewScale=1;
 let hintsDone={};
@@ -354,10 +317,11 @@ function computeWeapon(s){
   const knock=(s.match(/!/g)||[]).length;
   const swift=(s.match(/~/g)||[]).length;
   const kind=up==='TNT'?'tnt':(up==='BONK'?'bonk':(s.indexOf('<3')>=0?'love':'word'));
+  const len=Math.min(s.length,13);
   return {str:s,kind:kind,heavy:heavy,boom:boom,knock:knock,swift:swift,
     dmg:Math.min(24,2+s.length+heavy*2),
-    reach:24+s.length*7,
-    cd:Math.max(0.22,(0.34+s.length*0.012+heavy*0.03)*Math.pow(0.82,swift)),
+    reach:24+len*7,
+    cd:Math.max(0.22,(0.34+len*0.012+heavy*0.03)*Math.pow(0.82,swift)),
     knockF:160+knock*90};
 }
 function pcol(p){return p.idx===0?PAL.p1:PAL.p2;}
@@ -493,8 +457,19 @@ function throwOrRecall(p){
   }
   const w=p.weapon;
   if(!w){popup('NOTHING TO THROW!',p.x,p.y-60,PAL.dim2,12);return;}
+  let tx=p.x+p.face*140,ty=p.y-40,best=null,bd=1e9;
+  for(let i=0;i<enemies.length;i++){
+    const e=enemies[i];
+    if(e.dead||e.state==='merge')continue;
+    const d=Math.hypot(e.x-p.x,e.y-p.y);
+    if(d<bd){bd=d;best=e;}
+  }
+  if(best){tx=best.x;ty=best.y-best.bh/2;}
+  const dx=tx-(p.x+p.face*12),dy=ty-(p.y-26);
+  const dist=Math.hypot(dx,dy)||1;
+  const spd=800+w.swift*60;
   p.wproj={id:uid++,owner:p.idx,w:w,x:p.x+p.face*12,y:p.y-26,
-    vx:p.face*(620+w.swift*80),vy:-140,rot:0,vr:p.face*13,
+    vx:dx/dist*spd,vy:dy/dist*spd,rot:0,vr:Math.sign(dx)*13,
     state:'fly',t:0,hit:{},bounced:false,stuckT:0,trailT:0,spd:0,dead:false};
   hintsDone.thrown=true;
   sfx.throwW();
@@ -561,14 +536,9 @@ function updateWeaponProj(p,dt){
     }
     if(j.vy>0){
       if(j.y>=FLOOR-2){j.y=FLOOR-2;stickProj(j);}
-      else{
-        for(let i=0;i<PLATS.length;i++){
-          const pl=PLATS[i];
-          if(j.y>=pl.y&&j.y<=pl.y+14&&j.x>=pl.x&&j.x<=pl.x+pl.w){j.y=pl.y-2;stickProj(j);break;}
-        }
-      }
+      // projectiles fly through floating pads
     }
-    if(j.t>1.4&&j.state==='fly')j.state='fall';
+    if(j.t>2.0&&j.state==='fly')j.state='fall';
   }else if(j.state==='stuck'){
     j.stuckT+=dt;
   }else if(j.state==='return'){
@@ -676,7 +646,8 @@ function updateCrates(dt){
   }
   crates=crates.filter(function(c){return !c.dead;});
 }
-function spdMult(){return 1+Math.min(0.55,(G.state==='play'?G.wave:1)*0.035)+(G.diff==='brutal'?0.08:0);}
+function speedMult(){return G.speed==='slow'?0.7:(G.speed==='fast'?1.4:1);}
+function spdMult(){return (1+Math.min(0.55,(G.state==='play'?G.wave:1)*0.035)+(G.diff==='brutal'?0.08:0))*speedMult();}
 function hpMult(){return 1+(G.state==='play'?G.wave:1)*0.05+(G.diff==='brutal'?0.12:0);}
 function nearestAlivePlayer(x){
   let best=null,bd=1e9;
@@ -1178,7 +1149,7 @@ function waveTick(dt){
     let x=rand(50,W-50),tries=0;
     while(tries<6&&players.some(function(p){return p.alive&&Math.abs(p.x-x)<110;})){x=rand(50,W-50);tries++;}
     spawnEnemy(t,x,false);
-    const base=Math.max(0.5,1.65-G.wave*0.08)*(G.diff==='brutal'?0.8:1);
+    const base=Math.max(0.5,1.65-G.wave*0.08)*(G.diff==='brutal'?0.8:1)/speedMult();
     G.spawnT=base*rand(0.7,1.3);
   }
   if(!G.spawnQ.length&&enemies.length===0){
@@ -1265,15 +1236,20 @@ function startGame(mode){
   G.wave=1;G.score=0;
   G.stats=freshStats();
   hintsDone={};
+  G.phase='forgeStart';
   players=[makePlayer(0)];
   if(mode===2)players.push(makePlayer(1));
   keys={};
-  startPrep(4.5);
-  sfx.fanfare();
+  players.forEach(function(p){
+    p.forge={buf:'',kick:0,pop:0};
+    p.vx=0;
+  });
+  sfx.open();
 }
 function toTitle(){
   resetWorld();
   G.state='title';
+  G.menuSel=0;
   players=[makePlayer(0)];
   players[0].demo=true;
   players[0].ai={mx:0,word:'',typeT:0};
@@ -1283,6 +1259,7 @@ function toTitle(){
 }
 function gameOver(){
   G.state='over';
+  G.menuSel=0;
   G.timeScale=1;
   G.epitaph=pick(EPITAPHS);
   G.newBest=G.score>G.best.score;
@@ -1292,6 +1269,34 @@ function gameOver(){
 function toggleDiff(){
   G.diff=G.diff==='brutal'?'merciful':'brutal';
   sfx.click();
+}
+function toggleSpeed(){
+  G.speed=G.speed==='slow'?'default':(G.speed==='fast'?'slow':'fast');
+  sfx.click();
+}
+function pauseItems(){
+  return [
+    {label:'RESUME [P]',fn:function(){G.state='play';sfx.click();},color:PAL.p1},
+    {label:'RESTART [R]',fn:function(){startGame(G.mode);},color:PAL.white},
+    {label:'SOUND: '+(A.on?'ON':'OFF')+' [M]',fn:toggleSound,color:PAL.white},
+    {label:'MANUAL [H]',fn:function(){G.help=true;sfx.click();},color:PAL.white},
+    {label:'QUIT TO TITLE [Q]',fn:toTitle,color:PAL.dim1}
+  ];
+}
+function titleItems(){
+  return [
+    {label:'[1] SOLO',fn:function(){startGame(1);},color:PAL.p1},
+    {label:'[2] DUO',fn:function(){startGame(2);},color:PAL.p2},
+    {label:'DIFFICULTY: '+(G.diff==='brutal'?'BRUTAL':'MERCIFUL'),fn:toggleDiff,color:G.diff==='brutal'?PAL.red:PAL.p1},
+    {label:'SPEED: '+(G.speed==='slow'?'SLOW':G.speed==='fast'?'FAST':'DEFAULT'),fn:toggleSpeed,color:PAL.white},
+    {label:'[H] FIELD MANUAL - RUMORS: TNT / BONK / <3',fn:function(){G.help=true;sfx.click();},color:PAL.dim1}
+  ];
+}
+function overItems(){
+  return [
+    {label:'REMATCH [R]',fn:function(){startGame(G.mode);},color:PAL.p1},
+    {label:'TITLE [Q]',fn:toTitle,color:PAL.dim1}
+  ];
 }
 function maskColor(m,eyeHot){return m==='1'?(eyeHot?PAL.redHot:PAL.red):(m==='2'?PAL.redDim:PAL.white);}
 function drawRows(rows,reds,x,y,body,flash,eyeHot){
@@ -1388,16 +1393,28 @@ function renderEnemies(){
 }
 function renderWeaponWord(str,kind,face,hx,hy,ang){
   const disp=kind==='tnt'?'[TNT]':str;
+  const COLS=13;
+  const lines=[];
+  for(let i=0;i<disp.length;i+=COLS)lines.push(disp.slice(i,i+COLS));
   ctx.save();
   ctx.translate(hx,hy);
   if(ang)ctx.rotate(ang);
-  for(let i=0;i<disp.length;i++){
-    const gx=face>0?i*CW:-(i+1)*CW;
-    let c=PAL.white;
-    if(kind==='tnt')c=(i===0||i===disp.length-1)?PAL.dim2:PAL.red;
-    glyph(disp[i],gx,-6,c);
-  }
+  lines.forEach(function(line,li){
+    const yoff=-6-li*14;
+    for(let i=0;i<line.length;i++){
+      const gx=face>0?i*CW:-(i+1)*CW;
+      let c=PAL.white;
+      if(kind==='tnt')c=(i===0||i===line.length-1)?PAL.dim2:PAL.red;
+      glyph(line[i],gx,yoff,c);
+    }
+  });
   ctx.restore();
+}
+function holdRows(rows,face,grounded){
+  const r=rows.slice();
+  r[1]=face>0?'\\|\\':'/|/';
+  if(!grounded)r[0]=' o ';
+  return r;
 }
 function renderPlayers(){
   for(let i=0;i<players.length;i++){
@@ -1411,11 +1428,13 @@ function renderPlayers(){
     else if(Math.abs(p.vx)>20)fr=Math.floor(G.time*8)%2?PF.walk1:PF.walk2;
     else fr=PF.idle;
     if(p.invuln>1.0)fr=PF.hurt;
+    const w=p.weapon;
+    const holding=!!w&&!p.wproj;
     const rows=p.face>0?fr.rows:fr.lrows;
-    drawRows(rows,Z3,p.x,p.y,pcol(p),false,false);
+    const drawR=holding?holdRows(rows,p.face,p.grounded):rows;
+    drawRows(drawR,Z3,p.x,p.y,pcol(p),false,false);
     if(G.mode===2&&!p.demo)text('P'+(p.idx+1),p.x,p.y-52,11,pcol(p));
     if(G.state==='play'&&p.hearts===1&&Math.floor(G.time*3)%2===0)glyph('!',p.x+10,p.y-52,PAL.red,14);
-    const w=p.weapon;
     if(p.swing){
       const s=p.swing;
       const tip=swingTip(p,s);
@@ -1495,27 +1514,29 @@ function renderForge(p){
   const f=p.forge;
   const warn=enemies.some(function(e){return !e.dead&&e.state==='walk'&&Math.abs(e.x-p.x)<130;});
   const kx=f.kick>0?rand(-1.5,1.5):0,ky=f.kick>0?rand(-1.5,1.5):0;
-  const bx=clamp(p.x,78,W-78)+kx,by=p.y-104+ky;
+  const bx=clamp(p.x,78,W-78)+kx,by=p.y-122+ky;
   const bc=warn?PAL.red:pcol(p);
+  const COLS=13;
   ctx.fillStyle='#000000';
-  ctx.fillRect(bx-62,by-6,124,76);
-  text('P'+(p.idx+1)+' TYPING'+(Math.floor(G.time*3)%2?'...':'   '),bx,by+2,12,bc);
-  for(let i=0;i<14;i++){
-    const ch=i===0||i===13?'+':'-';
-    glyph(ch,bx-56+i*CW,by+10,bc);
-    glyph(ch,bx-56+i*CW,by+36,bc);
+  ctx.fillRect(bx-70,by-6,140,94);
+  text('P'+(p.idx+1)+' TYPING WEAPON'+(Math.floor(G.time*3)%2?'...':'   '),bx,by+2,12,bc);
+  for(let i=0;i<16;i++){
+    const ch=i===0||i===15?'+':'-';
+    glyph(ch,bx-60+i*CW,by+12,bc);     // top
+    glyph(ch,bx-60+i*CW,by+54,bc);     // bottom
   }
-  glyph('|',bx-56,by+23,bc);
-  glyph('|',bx+48,by+23,bc);
+  for(let yy=by+15; yy<by+54; yy+=CH){glyph('|',bx-60,yy,bc);glyph('|',bx+60,yy,bc);}
   for(let i=0;i<MAXLEN;i++){
-    const x=bx-48+i*CW;
+    const row=Math.floor(i/COLS),col=i%COLS;
+    const x=bx-52+col*CW;
+    const y=by+17+row*15;
     if(i<f.buf.length){
       const last=i===f.buf.length-1&&f.pop>0;
-      glyph(f.buf[i],x,by+23,last?pcol(p):PAL.white,last?15:13);
+      glyph(f.buf[i],x,y,last?pcol(p):PAL.white,last?15:13);
     }else if(i===f.buf.length){
-      if(Math.floor(G.time*2.5)%2===0)glyph('_',x,by+23,pcol(p));
+      if(Math.floor(G.time*2.5)%2===0)glyph('_',x,y,pcol(p));
     }else{
-      glyph('.',x,by+23,PAL.dim3);
+      glyph('.',x,y,PAL.dim3);
     }
   }
   const b=f.buf;
@@ -1528,9 +1549,9 @@ function renderForge(p){
   if(b.indexOf('*')>=0)traits.push('* boom');
   if(kn)traits.push('!x'+kn+' knock');
   if(sw)traits.push('~x'+sw+' fast');
-  text(traits.length?traits.join(' '):(b?'plain word. honest.':'12 chars max. any ascii.'),bx,by+50,11,traits.length?PAL.dim1:PAL.dim3);
-  text((p.idx===0?'ENTER':'/')+'=FORGE ESC=CANCEL',bx,by+62,10,PAL.dim2);
-  if(warn&&Math.floor(G.time*6)%2===0)glyph('!',bx+62,by+16,PAL.red,18);
+  text(traits.length?traits.join(' '):(b?'plain word. honest.':'26 chars max, 2 lines.'),bx,by+64,11,traits.length?PAL.dim1:PAL.dim3);
+  text((p.idx===0?'ENTER':'/')+'=FORGE ESC=CANCEL',bx,by+76,10,PAL.dim2);
+  if(warn&&Math.floor(G.time*6)%2===0)glyph('!',bx+68,by+16,PAL.red,18);
 }
 function renderHUD(){
   const p1=players[0];
@@ -1587,10 +1608,11 @@ function renderHUD(){
     const blink=!hintsDone.forged&&Math.floor(G.time*2)%2===0;
     text(hint,W/2,62,12,blink?PAL.p1:PAL.p2dim);
   }
+  if(G.phase==='forgeStart')text('TYPE YOUR WEAPON BEFORE THE MONSTERS SPAWN',W/2,76,12,PAL.p1);
   text('[H] MANUAL [P] PAUSE',10,H-10,11,PAL.dim3,'left');
 }
 function renderBanner(){
-  if(!banner)return;
+  if(!banner||G.phase==='forgeStart')return;
   if(banner.t>banner.dur-0.4&&Math.floor(G.time*10)%2===0)return;
   const reveal=Math.floor(banner.t*45);
   const title=banner.title.slice(0,reveal);
@@ -1604,10 +1626,10 @@ function renderBanner(){
     text('[ '+n+' ]',W/2,228,30,n<=1?PAL.red:PAL.white);
   }
 }
-function drawBtn(label,cx,cy,px,fn,color){
+function drawBtn(label,cx,cy,px,fn,color,sel){
   const w=textW(label,px)+26,h=px+16;
   const x=cx-w/2,y=cy-h/2;
-  const hov=pointInRect(mouse.x,mouse.y,x,y,w,h);
+  const hov=sel||pointInRect(mouse.x,mouse.y,x,y,w,h);
   if(hov){
     ctx.fillStyle=PAL.white;
     ctx.fillRect(x,y,w,h);
@@ -1632,36 +1654,42 @@ function renderTitle(){
   pixText('TYPE OR DIE',W/2,58,11,function(i){return i<4?PAL.white:(i<8?PAL.dim2:PAL.red);},true);
   if(Math.floor(G.time*2.5)%2===0)glyph('_',W/2+pixW('TYPE OR DIE',11)/2+8,58+33,PAL.p1,22);
   text('type a weapon. throw it. it comes back. try not to die.',W/2,140,15,PAL.dim1);
-  drawBtn('[1] SOLO',W/2-95,196,26,function(){startGame(1);},PAL.p1);
-  drawBtn('[2] DUO',W/2+95,196,26,function(){startGame(2);},PAL.p2);
-  drawBtn('DIFFICULTY: '+(G.diff==='brutal'?'BRUTAL':'MERCIFUL'),W/2,242,16,toggleDiff,G.diff==='brutal'?PAL.red:PAL.p1);
+  const ti=titleItems();
+  const tsel=clamp(G.menuSel,0,ti.length-1);
+  drawBtn(ti[0].label,W/2-95,196,26,ti[0].fn,ti[0].color,tsel===0);
+  drawBtn(ti[1].label,W/2+95,196,26,ti[1].fn,ti[1].color,tsel===1);
+  drawBtn(ti[2].label,W/2-110,242,16,ti[2].fn,ti[2].color,tsel===2);
+  drawBtn(ti[3].label,W/2+110,242,16,ti[3].fn,ti[3].color,tsel===3);
   text(G.best.score>0?('BEST '+pad(G.best.score,6)+' - WAVE '+pad(G.best.wave,2)):'NO RECORDS. THE FLOOR IS HUNGRY.',W/2,274,13,PAL.dim2);
   text('PLAYER 1',W/2-170,304,14,PAL.p1);
   text('PLAYER 2',W/2+170,304,14,PAL.p2);
   text('A/D move - W jump x2 - S drop',W/2-170,324,12,PAL.dim1);
   text('F hit - G throw/recall',W/2-170,340,12,PAL.dim1);
-  text('ENTER = type weapon',W/2-170,356,12,PAL.dim1);
+  text('ENTER = type weapon (before wave 1)',W/2-170,356,12,PAL.dim1);
   text('ARROWS move/jump - DOWN drop',W/2+170,324,12,PAL.dim1);
   text(', hit - . throw/recall',W/2+170,340,12,PAL.dim1);
-  text('/ = type weapon',W/2+170,356,12,PAL.dim1);
-  drawBtn('[H] FIELD MANUAL - RUMORS: TNT / BONK / <3',W/2,394,13,function(){G.help=true;sfx.click();},PAL.dim1);
+  text('/ = type weapon (before wave 1)',W/2+170,356,12,PAL.dim1);
+  text('SPEED (title): SLOW / DEFAULT / FAST - foes spawn and move faster',W/2,372,11,PAL.dim1);
+  drawBtn(ti[4].label,W/2,394,13,ti[4].fn,ti[4].color,tsel===4);
   if(IS_TOUCH)text('TOUCH: SOLO RECOMMENDED. P2 NEEDS A KEYBOARD.',W/2,420,12,PAL.dim2);
+  text('ARROWS: SELECT - ENTER: CONFIRM - NO MOUSE NEEDED',W/2,436,11,PAL.dim2);
   text('everything is letters. even the pain.',W/2,452,12,PAL.dim3);
 }
 function renderPause(){
   dimScreen(0.7);
   pixText('PAUSED',W/2,110,8,PAL.white,false);
-  drawBtn('RESUME [P]',W/2,210,18,function(){G.state='play';sfx.click();},PAL.p1);
-  drawBtn('RESTART [R]',W/2,250,18,function(){startGame(G.mode);},PAL.white);
-  drawBtn('SOUND: '+(A.on?'ON':'OFF')+' [M]',W/2,290,18,toggleSound,PAL.white);
-  drawBtn('MANUAL [H]',W/2,330,18,function(){G.help=true;sfx.click();},PAL.white);
-  drawBtn('QUIT TO TITLE [Q]',W/2,370,18,toTitle,PAL.dim1);
+  const items=pauseItems();
+  const sel=clamp(G.menuSel,0,items.length-1);
+  for(let i=0;i<items.length;i++){
+    drawBtn(items[i].label,W/2,210+i*40,18,items[i].fn,items[i].color,i===sel);
+  }
+  text('ARROWS: SELECT - ENTER: CONFIRM',W/2,412,12,PAL.dim2);
 }
 const HELP_LINES=[
  ['P1  A/D move - W jump(x2) - S drop - F hit - G throw/recall - ENTER type',PAL.p1],
  ['P2  arrows move/jump - , hit - . throw/recall - / type',PAL.p2],
  ['',PAL.white],
- ['FORGE: press your TYPE key, type up to 12 ASCII chars, press it again.',PAL.white],
+ ['FORGE: press your TYPE key, type up to 26 ASCII chars (2 lines), press it again.',PAL.white],
  ['weapons ERASE one letter per hit. empty hands = fists. retype or perish.',PAL.white],
  ['throw, then press again to recall - it pierces everything on the way home.',PAL.white],
  ['',PAL.white],
@@ -1675,7 +1703,7 @@ const HELP_LINES=[
  ['DUO: stand on a grave to revive. one keyboard: while one types,',PAL.dim1],
  ["the other's action keys stay reserved. chaos is fair.",PAL.dim1],
  ['',PAL.white],
- ['P pause - M sound - H close - ESC back',PAL.dim2]
+ ['P pause - M sound - V fullscreen - H close - ESC back',PAL.dim2]
 ];
 function renderHelp(){
   dimScreen(0.82);
@@ -1717,8 +1745,11 @@ function renderOver(){
   }else{
     text('SCORE '+pad(G.score,6)+'   BEST '+pad(G.best.score,6),W/2,344,14,PAL.dim1);
   }
-  drawBtn('[ENTER] REMATCH',W/2,392,20,function(){startGame(G.mode);},Math.floor(G.time*2)%2?PAL.p1:PAL.white);
-  drawBtn('[Q] TITLE',W/2,432,16,toTitle,PAL.dim1);
+  const oi=overItems();
+  const osel=clamp(G.menuSel,0,oi.length-1);
+  drawBtn(oi[0].label,W/2,392,20,oi[0].fn,Math.floor(G.time*2)%2?PAL.p1:PAL.white,osel===0);
+  drawBtn(oi[1].label,W/2,432,16,oi[1].fn,oi[1].color,osel===1);
+  text('ARROWS: SELECT - ENTER: CONFIRM',W/2,462,11,PAL.dim2);
 }
 function render(){
   ctx.setTransform(1,0,0,1,0,0);
@@ -1812,8 +1843,12 @@ function tick(dt){
   const sdt=dt*G.timeScale;
   if(G.state==='title')demoTick(sdt);
   if(G.state==='play'){
-    waveTick(sdt);mergeTick(sdt);
-    if(G.comboT>0){G.comboT-=sdt;if(G.comboT<=0)G.combo=0;}
+    if(G.phase==='forgeStart'){
+      if(players.every(function(p){return !p.forge;})){startPrep(4.5);sfx.fanfare();}
+    }else{
+      waveTick(sdt);mergeTick(sdt);
+      if(G.comboT>0){G.comboT-=sdt;if(G.comboT<=0)G.combo=0;}
+    }
   }
   for(let i=0;i<players.length;i++)updatePlayer(players[i],sdt);
   for(let i=0;i<enemies.length;i++)updateEnemy(enemies[i],sdt);
@@ -1868,32 +1903,48 @@ function onKey(e){
     return;
   }
   if(G.help){
-    if(code==='KeyH'||code==='Escape'){G.help=false;sfx.click();}
+    if(code==='KeyH'||code==='Escape'||code==='Enter'||code==='Space'){G.help=false;sfx.click();}
     else if(code==='KeyM')toggleSound();
     e.preventDefault();return;
   }
   if(code==='KeyM'){toggleSound();e.preventDefault();return;}
+  if(code==='KeyV'){toggleFS();e.preventDefault();return;}
   if(code==='KeyH'){G.help=true;sfx.click();e.preventDefault();return;}
   if(G.state==='title'){
-    if(code==='Digit1'||code==='Numpad1'||code==='Enter')startGame(1);
+    const items=titleItems(),sel=clamp(G.menuSel,0,items.length-1);
+    if(code==='ArrowUp'||code==='ArrowLeft'){G.menuSel=(sel-1+items.length)%items.length;sfx.click();e.preventDefault();return;}
+    if(code==='ArrowDown'||code==='ArrowRight'){G.menuSel=(sel+1)%items.length;sfx.click();e.preventDefault();return;}
+    if((code==='Enter'||code==='Space')&&!e.repeat){items[sel].fn();e.preventDefault();return;}
+    if(code==='Digit1'||code==='Numpad1')startGame(1);
     else if(code==='Digit2'||code==='Numpad2')startGame(2);
     else if(code==='KeyD')toggleDiff();
+    else if(code==='KeyS')toggleSpeed();
     if(PREVENT[code])e.preventDefault();
     return;
   }
   if(G.state==='over'){
-    if(code==='Enter'||code==='KeyR')startGame(G.mode);
+    const items=overItems(),sel=clamp(G.menuSel,0,items.length-1);
+    if(code==='ArrowUp'||code==='ArrowLeft'){G.menuSel=(sel-1+items.length)%items.length;sfx.click();e.preventDefault();return;}
+    if(code==='ArrowDown'||code==='ArrowRight'){G.menuSel=(sel+1)%items.length;sfx.click();e.preventDefault();return;}
+    if((code==='Enter'||code==='Space')&&!e.repeat){items[sel].fn();e.preventDefault();return;}
+    if(code==='KeyR')startGame(G.mode);
     else if(code==='KeyQ')toTitle();
     if(PREVENT[code])e.preventDefault();
     return;
   }
   if(G.state==='pause'){
-    if(code==='KeyP'||code==='Escape'||code==='Enter'){G.state='play';sfx.click();}
+    const items=pauseItems(),sel=clamp(G.menuSel,0,items.length-1);
+    if(code==='ArrowUp'||code==='ArrowLeft'){G.menuSel=(sel-1+items.length)%items.length;sfx.click();e.preventDefault();return;}
+    if(code==='ArrowDown'||code==='ArrowRight'){G.menuSel=(sel+1)%items.length;sfx.click();e.preventDefault();return;}
+    if((code==='Enter'||code==='Space')&&!e.repeat){items[sel].fn();e.preventDefault();return;}
+    if(code==='KeyP'||code==='Escape'){G.state='play';sfx.click();}
     else if(code==='KeyR')startGame(G.mode);
+    else if(code==='KeyM')toggleSound();
+    else if(code==='KeyH'){G.help=true;sfx.click();}
     else if(code==='KeyQ')toTitle();
     e.preventDefault();return;
   }
-  if(code==='KeyP'||code==='Escape'){G.state='pause';keys={};sfx.click();e.preventDefault();return;}
+  if(code==='KeyP'||code==='Escape'){G.state='pause';G.menuSel=0;keys={};sfx.click();e.preventDefault();return;}
   if(routeEdge(players[0],code,e.repeat)){e.preventDefault();return;}
   if(players[1]&&routeEdge(players[1],code,e.repeat)){e.preventDefault();return;}
   if(PREVENT[code])e.preventDefault();
@@ -1990,10 +2041,10 @@ function frame(now){
 window.addEventListener('keydown',onKey);
 window.addEventListener('keyup',onKeyUp);
 window.addEventListener('resize',fit);
-window.addEventListener('blur',function(){keys={};if(G.state==='play')G.state='pause';});
+window.addEventListener('blur',function(){keys={};if(G.state==='play'){G.state='pause';G.menuSel=0;}});
 window.addEventListener('pointerdown',function(){initAudio();});
-document.addEventListener('visibilitychange',function(){if(document.hidden&&G.state==='play'){G.state='pause';keys={};}});
-document.addEventListener('fullscreenchange',function(){fsBtn.textContent=document.fullscreenElement?'[-] WINDOWED':'[+] FULLSCREEN';fit();});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&G.state==='play'){G.state='pause';G.menuSel=0;keys={};}});
+document.addEventListener('fullscreenchange',function(){fsBtn.textContent=document.fullscreenElement?'[-] WINDOWED':'[V] FULLSCREEN';fit();});
 cv.addEventListener('mousemove',function(e){const p=canvasPos(e);mouse.x=p.x;mouse.y=p.y;});
 cv.addEventListener('mouseleave',function(){mouse.x=-999;mouse.y=-999;});
 cv.addEventListener('click',function(e){
