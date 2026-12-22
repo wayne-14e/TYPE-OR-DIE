@@ -16,7 +16,7 @@
 ![MERCY](https://img.shields.io/badge/MERCY-0%25-8a2222?style=for-the-badge&labelColor=000000)
 
 ![PLAYERS](https://img.shields.io/badge/PLAYERS-solo%20%2B%20up%20to%208%20online-3d9bff?style=for-the-badge&labelColor=000000)
-![FILES](https://img.shields.io/badge/FILES-index.html%20%2B%20server.js-3d9bff?style=for-the-badge&labelColor=000000)
+![FILES](https://img.shields.io/badge/FILES-index.html%20%2B%20worker.js-3d9bff?style=for-the-badge&labelColor=000000)
 ![BUILD](https://img.shields.io/badge/BUILD-none%20required-1e4f86?style=for-the-badge&labelColor=000000)
 ![STACK](https://img.shields.io/badge/STACK-vanilla%20JS%20%2B%20canvas%20%2B%20ws-565656?style=for-the-badge&labelColor=000000&logo=javascript&logoColor=f7df1e)
 
@@ -72,9 +72,20 @@ A static solo build is also live at **https://wayne-14e.github.io/TYPE-OR-DIE/**
 GitHub Pages cannot run the WebSocket server, so online rooms are not available on that URL — see the
 **DEPLOY** section below for publishing the full game.
 
-### Online co-op rooms (Node.js server)
+### Online co-op rooms
 
-Shared rooms use WebSockets, so they need the included Node server. It serves the static game **and** relays room messages.
+Shared rooms use WebSockets, so they need a relay. There are two included options:
+
+**Cloudflare Workers + Durable Objects (free, public URL, no sleeping):**
+
+```bash
+npm install
+npx wrangler login
+npm run deploy:cf
+# then open the https://type-or-die.<your-subdomain>.workers.dev URL it prints
+```
+
+**Local / LAN Node.js server:**
 
 ```bash
 npm install
@@ -82,11 +93,12 @@ npm start
 # then open http://localhost:8080
 ```
 
-Requires a modern Node.js. Set a different port with `PORT=9000 npm start`. If other players are on your network,
+Set a different local port with `PORT=9000 npm start`. If other players are on your network,
 open the game through your machine's LAN address (for example `http://192.168.1.20:8080`) before copying the invite
 link, or replace `localhost` in the copied `http://localhost:8080/?room=CODE` link with your LAN IP.
+
 Any static file host (including GitHub Pages) can serve **solo** mode, but it cannot host rooms without a WebSocket relay.
-For a public URL with working online rooms, deploy `server.js` to a Node host — see the **DEPLOY** section below.
+For a public URL with working online rooms, use the Cloudflare deployment — see the **DEPLOY** section below.
 
 On the title screen: **`1`** solo, **`2`** create a room, **`3`** join a room, **`D`** difficulty,
 **`S`** speed. Press **`H`** any time for the in-game field manual.
@@ -95,7 +107,50 @@ On the title screen: **`1`** solo, **`2`** create a room, **`3`** join a room, *
 
 ## // DEPLOY
 
-### GitHub Actions / GitHub Pages (solo only)
+### Recommended: Cloudflare Workers (free, full online rooms)
+
+The repository includes a Cloudflare Workers + Durable Objects build:
+
+- `worker.js` serves the same `/ws` room relay protocol using one hibernatable Durable Object.
+- `wrangler.jsonc` uploads `index.html` and `styles.css` as free static assets and routes `/ws` to the Worker.
+- There is **no cron job and no sleeping**: idle WebSockets stay connected while the Durable Object hibernates,
+  and the next message wakes it.
+
+Deploy from your machine:
+
+```bash
+npm install
+npx wrangler login      # opens a browser to authorize your free Cloudflare account
+npm run deploy:cf       # wrangler deploy
+```
+
+Wrangler prints a URL such as `https://type-or-die.<your-subdomain>.workers.dev`. Open it, choose **CREATE ROOM**,
+and share the code or copied invite link. The first deploy may ask you to register a `workers.dev` subdomain;
+accept the prompt or set one under **Workers & Pages** in the Cloudflare dashboard.
+
+To preview the Cloudflare version locally: `npm run cf:dev` (serves on `http://localhost:8787`).
+
+#### Free plan fit
+
+Workers Free includes **100,000 Worker requests/day** and static asset requests are free and unlimited.
+Durable Objects on the free plan include **100,000 requests/day**, **13,000 GB-s/day** of duration, and
+SQLite-backed storage. WebSocket messages sent into the Durable Object are billed at a **20:1 ratio**
+(20 incoming messages = 1 request), and outgoing relay messages are not charged. In practice a room sending
+the host's 30 Hz snapshots uses roughly **5,400 billed requests per hour**, so the free daily allowance covers
+many hours of play for a group of friends. Limits reset daily at 00:00 UTC. If usage grows beyond the free
+tier, Workers Paid starts at $5/month for the account.
+
+To auto-deploy on every push, connect the repo under **Workers & Pages → Create → Workers Builds** in the
+Cloudflare dashboard (build command `npm install`, deploy command `npm run deploy:cf`), or add a
+`cloudflare/wrangler-action` GitHub Actions workflow with your `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` repository secrets. A custom workflow is optional.
+
+**Why not Vercel?** Vercel Functions do support WebSockets, but Hobby functions are limited to a 300-second
+maximum duration, so connections are closed every 5 minutes. Connections are also pinned to individual function
+instances, while rooms need all players on the same relay instance (or an external Redis/pub-sub store).
+That makes Vercel a poor fit for this in-memory room relay without extra infrastructure.
+
+### GitHub Pages (solo only)
 
 The repo is already published at **https://wayne-14e.github.io/TYPE-OR-DIE/**.
 GitHub Pages uses its built-in **`pages-build-deployment`** workflow: every push to `main` triggers a fresh
@@ -114,57 +169,22 @@ own deployment workflow automatically. The Actions-tab suggested templates ("Sta
 here. If you start a suggested workflow, it only runs after you click **Configure** and commit/merge the new
 workflow file — selecting a template alone changes nothing.
 
-**Important:** GitHub Actions is a job runner, not a long-lived game server. GitHub Pages serves only static
+**Important:** GitHub Actions is a job runner, not a game server. GitHub Pages serves only static
 files, so on Pages:
 
 - Solo mode works.
-- **Create Room / Join Room will not work** — there is no `server.js` process and Pages does not accept
-  WebSocket connections on `/ws`.
-- Do not pick a suggested Actions workflow expecting it to host the backend. Use a Node host (below) instead.
+- **Create Room / Join Room will not work** — there is no WebSocket relay on Pages.
+- Use the Cloudflare Workers deployment above for online rooms.
 
-### Full game with online rooms (Node host)
+### Local / LAN Node server
 
-Deploy `server.js` to any host that runs a persistent Node process with WebSockets. The server serves the
-static files **and** the `/ws` relay from the same domain. The client automatically uses `wss://` on HTTPS
-pages and `ws://` on HTTP pages, and reads `PORT` from the environment.
+`server.js` is still included for local play or a LAN party: it serves the static files **and** the `/ws` relay
+from one process. Run `npm start` and open `http://localhost:8080` (or `PORT=9000 npm start`). If friends are on
+your network, open the game through your machine's LAN IP before copying the invite link, or replace `localhost`
+in the copied URL with that LAN IP. A public VPS works too if it runs `npm start` and allows WebSockets.
 
-**Keep it at one instance.** Rooms live in memory; multiple instances or serverless functions would not see
-each other's rooms.
-
-#### Render (easiest)
-
-1. Push this repository to GitHub.
-2. In [Render](https://render.com/), choose **New + → Web Service** and connect this repo.
-3. Configure:
-   - **Runtime / Language:** Node
-   - **Build Command:** `npm install`
-   - **Start Command:** `npm start`
-   - **Port:** leave unset — Render injects `PORT` automatically
-4. Pick the plan available to you, then create the Web Service.
-5. Open the public `https://<service>.onrender.com` URL.
-6. Test it: the game loads, **Create Room** shows a 4-character code, and another browser/device can join
-   with that code or the copied invite link.
-
-> Free-tier services may sleep after inactivity, so the first load can be slow and active rooms are lost when
-> the instance restarts. WebSockets are supported. Check the host's current limits before sharing widely.
-
-#### Railway
-
-1. In [Railway](https://railway.app/), create a project and choose **Deploy from GitHub repo**, then select this repo.
-2. Railway detects Node; confirm the start command is `npm start` and the build command is `npm install`.
-   Leave the port unset — Railway provides `PORT`.
-3. Under **Settings → Networking**, generate a public domain.
-4. Open the `https://...` domain and test creating/joining a room. HTTPS upgrades automatically to `wss://`.
-
-Other Node-capable hosts (Fly.io, Koyeb, a VPS, etc.) work too as long as they run `npm start`, expose the
-injected `PORT`, and allow WebSocket connections. Avoid deploying to purely static hosts or serverless platforms
-that cannot keep WebSocket connections alive.
-
-### Updating a deployment
-
-- **GitHub Pages:** push to `main` — the Pages workflow redeploys automatically.
-- **Render / Railway:** push to `main` — auto-deploy publishes the new commit (if enabled for the service).
-- There is no build step beyond `npm install` on the server.
+**Keep the Node server at one instance.** Rooms live in memory; multiple instances would not see each other's
+rooms. The Cloudflare build avoids this problem by routing all rooms through one Durable Object.
 
 ---
 
@@ -375,8 +395,9 @@ After wave 10 the names get shuffled from `OVERTIME`, `NO REFUNDS`, `CTRL+ALT+DE
   In online rooms the host's sound-event log is relayed in snapshots so guests hear the arena too.
 - **Fixed-step simulation.** 60 Hz accumulator loop with hitstop, screen shake, slow-motion death, and a separate
   offscreen canvas for the pre-rendered ASCII terrain. In online rooms the host simulates; guests render snapshots.
-- **Server:** `server.js` is a tiny Node HTTP static server plus a `ws` WebSocket relay on `/ws`.
-  It creates 4-character room codes, caps rooms at 8 players, relays input/snapshot payloads, and closes a room
+- **Server:** `server.js` is a local Node HTTP static server plus a `ws` WebSocket relay on `/ws`.
+  `worker.js` is the same relay for Cloudflare Workers, backed by a hibernatable Durable Object.
+  Both create 4-character room codes, cap rooms at 8 players, relay input/snapshot payloads, and close a room
   when its host leaves. No database, no accounts, no persistence.
 - **The only external runtime dependency** is the `VT323` font from `@fontsource/vt323` via jsDelivr. If it fails
   to load, the game falls back to `monospace` and keeps swinging. Online play also uses the `ws` npm package on the server.
@@ -387,19 +408,23 @@ After wave 10 the names get shuffled from `OVERTIME`, `NO REFUNDS`, `CTRL+ALT+DE
 
 ```text
 type_or_die/
-├── index.html      # game client: rendering, simulation, UI, networking
-├── styles.css      # terminal layout, header/footer, touch buttons
-├── server.js       # static file server + WebSocket room relay
-├── package.json    # start script + ws dependency
+├── index.html        # game client: rendering, simulation, UI, networking
+├── styles.css        # terminal layout, header/footer, touch buttons
+├── worker.js         # Cloudflare Worker + Durable Object room relay
+├── wrangler.jsonc    # Cloudflare Workers assets + Durable Object config
+├── server.js         # local Node static server + WebSocket room relay
+├── package.json      # start / Cloudflare scripts + dependencies
 ├── package-lock.json
+├── .assetsignore     # excludes server/config files from Workers static assets
 ├── .gitignore
 └── README.md
 ```
 
 Deployment targets:
 
+- **Cloudflare Workers (free):** full game + online co-op rooms
 - **GitHub Pages (static):** solo demo — https://wayne-14e.github.io/TYPE-OR-DIE/
-- **Node host (Render/Railway/etc.):** full game + online co-op rooms
+- **Local Node server:** full game on localhost / LAN
 
 ---
 

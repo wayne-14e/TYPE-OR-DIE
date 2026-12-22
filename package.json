@@ -4,9 +4,14 @@
   "private": true,
   "description": "ASCII arena brawler with online room-code co-op",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "cf:dev": "wrangler dev",
+    "deploy:cf": "wrangler deploy"
   },
   "dependencies": {
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.2"
   }
 }
