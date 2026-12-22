@@ -1,0 +1,12 @@
+{
+  "name": "type-or-die",
+  "version": "2.0.0",
+  "private": true,
+  "description": "ASCII arena brawler with online room-code co-op",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
