@@ -11,6 +11,7 @@
 **type a weapon. throw it. it comes back. try not to die.**
 
 [![TYPE_OR_DIE](https://img.shields.io/badge/TYPE__OR__DIE-v2.0-ff3b3b?style=for-the-badge&labelColor=000000)](https://github.com/wayne-14e/TYPE-OR-DIE)
+[![PLAY SOLO](https://img.shields.io/badge/PLAY-solo%20demo%20on%20GitHub%20Pages-5cff8f?style=for-the-badge&labelColor=000000)](https://wayne-14e.github.io/TYPE-OR-DIE/)
 ![ASCII](https://img.shields.io/badge/GFX-100%25%20ASCII-ff3b3b?style=for-the-badge&labelColor=000000)
 ![MERCY](https://img.shields.io/badge/MERCY-0%25-8a2222?style=for-the-badge&labelColor=000000)
 
@@ -57,7 +58,7 @@ Everything on screen is made of characters. No sprites, no images, no engine, no
 
 ## // QUICK START
 
-### Solo (offline)
+### Solo (offline or static host)
 
 No install. No build. Just open `index.html` in a modern browser — `file://` works fine.
 
@@ -66,6 +67,10 @@ xdg-open index.html    # Linux
 open index.html        # macOS
 start index.html       # Windows
 ```
+
+A static solo build is also live at **https://wayne-14e.github.io/TYPE-OR-DIE/**.
+GitHub Pages cannot run the WebSocket server, so online rooms are not available on that URL — see the
+**DEPLOY** section below for publishing the full game.
 
 ### Online co-op rooms (Node.js server)
 
@@ -81,9 +86,85 @@ Requires a modern Node.js. Set a different port with `PORT=9000 npm start`. If o
 open the game through your machine's LAN address (for example `http://192.168.1.20:8080`) before copying the invite
 link, or replace `localhost` in the copied `http://localhost:8080/?room=CODE` link with your LAN IP.
 Any static file host (including GitHub Pages) can serve **solo** mode, but it cannot host rooms without a WebSocket relay.
+For a public URL with working online rooms, deploy `server.js` to a Node host — see the **DEPLOY** section below.
 
 On the title screen: **`1`** solo, **`2`** create a room, **`3`** join a room, **`D`** difficulty,
 **`S`** speed. Press **`H`** any time for the in-game field manual.
+
+---
+
+## // DEPLOY
+
+### GitHub Actions / GitHub Pages (solo only)
+
+The repo is already published at **https://wayne-14e.github.io/TYPE-OR-DIE/**.
+GitHub Pages uses its built-in **`pages-build-deployment`** workflow: every push to `main` triggers a fresh
+deployment. You can confirm it under **Actions → pages build and deployment**.
+
+To enable the same setup on a fork or another repo:
+
+1. Open **Settings → Pages → Build and deployment**.
+2. Set **Source** to **GitHub Actions**.
+3. Push to `main` (or re-run the latest Pages workflow under **Actions**).
+4. Open `https://<username>.github.io/<repo>/` once the run turns green.
+
+**No custom workflow YAML is required** for this repo. Pages' "GitHub Actions" source creates and runs its
+own deployment workflow automatically. The Actions-tab suggested templates ("Static HTML", "Simple workflow",
+"Deploy static content to Pages", etc.) are optional alternatives for custom pipelines; they are not needed
+here. If you start a suggested workflow, it only runs after you click **Configure** and commit/merge the new
+workflow file — selecting a template alone changes nothing.
+
+**Important:** GitHub Actions is a job runner, not a long-lived game server. GitHub Pages serves only static
+files, so on Pages:
+
+- Solo mode works.
+- **Create Room / Join Room will not work** — there is no `server.js` process and Pages does not accept
+  WebSocket connections on `/ws`.
+- Do not pick a suggested Actions workflow expecting it to host the backend. Use a Node host (below) instead.
+
+### Full game with online rooms (Node host)
+
+Deploy `server.js` to any host that runs a persistent Node process with WebSockets. The server serves the
+static files **and** the `/ws` relay from the same domain. The client automatically uses `wss://` on HTTPS
+pages and `ws://` on HTTP pages, and reads `PORT` from the environment.
+
+**Keep it at one instance.** Rooms live in memory; multiple instances or serverless functions would not see
+each other's rooms.
+
+#### Render (easiest)
+
+1. Push this repository to GitHub.
+2. In [Render](https://render.com/), choose **New + → Web Service** and connect this repo.
+3. Configure:
+   - **Runtime / Language:** Node
+   - **Build Command:** `npm install`
+   - **Start Command:** `npm start`
+   - **Port:** leave unset — Render injects `PORT` automatically
+4. Pick the plan available to you, then create the Web Service.
+5. Open the public `https://<service>.onrender.com` URL.
+6. Test it: the game loads, **Create Room** shows a 4-character code, and another browser/device can join
+   with that code or the copied invite link.
+
+> Free-tier services may sleep after inactivity, so the first load can be slow and active rooms are lost when
+> the instance restarts. WebSockets are supported. Check the host's current limits before sharing widely.
+
+#### Railway
+
+1. In [Railway](https://railway.app/), create a project and choose **Deploy from GitHub repo**, then select this repo.
+2. Railway detects Node; confirm the start command is `npm start` and the build command is `npm install`.
+   Leave the port unset — Railway provides `PORT`.
+3. Under **Settings → Networking**, generate a public domain.
+4. Open the `https://...` domain and test creating/joining a room. HTTPS upgrades automatically to `wss://`.
+
+Other Node-capable hosts (Fly.io, Koyeb, a VPS, etc.) work too as long as they run `npm start`, expose the
+injected `PORT`, and allow WebSocket connections. Avoid deploying to purely static hosts or serverless platforms
+that cannot keep WebSocket connections alive.
+
+### Updating a deployment
+
+- **GitHub Pages:** push to `main` — the Pages workflow redeploys automatically.
+- **Render / Railway:** push to `main` — auto-deploy publishes the new commit (if enabled for the service).
+- There is no build step beyond `npm install` on the server.
 
 ---
 
@@ -310,8 +391,15 @@ type_or_die/
 ├── styles.css      # terminal layout, header/footer, touch buttons
 ├── server.js       # static file server + WebSocket room relay
 ├── package.json    # start script + ws dependency
+├── package-lock.json
+├── .gitignore
 └── README.md
 ```
+
+Deployment targets:
+
+- **GitHub Pages (static):** solo demo — https://wayne-14e.github.io/TYPE-OR-DIE/
+- **Node host (Render/Railway/etc.):** full game + online co-op rooms
 
 ---
 
